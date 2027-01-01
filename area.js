@@ -69,7 +69,7 @@ const { Shape, StaticColor, TextAlignment, Transformation } = Elements;
 const { DisplayStrings } = Menu;
 
 const FontGenericFamilies = ['Sans-Serif', 'Serif', 'Monospace', 'Cursive', 'Fantasy'];
-const Manipulation = { MOVE: 100, RESIZE: 101, MIRROR: 102 };
+const Manipulation = { MOVE: 100, RESIZE: 101, MIRROR: 102, DELETE: 103 };
 export const Tool = {
     getNameOf: function (value) {
         return Object.keys(this).find(key => this[key] == value);
@@ -776,11 +776,13 @@ export const DrawingArea = GObject.registerClass({
                 this.stopLaserPointer();
             }
             
-            if (this.hasManipulationTool) {
-                if (this.grabbedElement)
-                    this._startTransforming(x, y, controlPressed, shiftPressed);
-            } else {
+            if (!this.hasManipulationTool)
                 this._startDrawing(x, y, shiftPressed, this._getEventDevice(event));
+            else if (this.grabbedElement) {
+                if (this.currentTool == Manipulation.DELETE)
+                    this._deleteGrabbedElement();
+                else
+                    this._startTransforming(x, y, controlPressed, shiftPressed);
             }
             return Clutter.EVENT_STOP;
             // End Laser Button Press Handling Code
@@ -945,6 +947,13 @@ export const DrawingArea = GObject.registerClass({
             this.grabPoint = null;
             this.elementGrabberHandler = null;
         }
+    }
+
+    _deleteGrabbedElement() {
+        this.elements = this.elements.filter(element => element != this.grabbedElement);
+        this.grabbedElement = null;
+        this.updatePointerCursor();
+        this._redisplay();
     }
 
     _startTransforming(stageX, stageY, controlPressed, duplicate) {

@@ -115,6 +115,10 @@
       <summary>Select highlighter tool</summary>
       <description>Select yellow highlighter tool</description>
     </key>
+    <key type="as" name="select-delete-tool">
+      <default>["&lt;Primary&gt;d"]</default>
+      <summary>Select delete tool</summary>
+    </key>
     <key type="as" name="select-mirror-tool">
       <default>["&lt;Primary&gt;c"]</default>
       <summary>Select mirror tool</summary>

@@ -137,7 +137,8 @@ export const DisplayStrings = {
                         10: pgettext("drawing-tool", "Highlighter"),
                         100: pgettext("drawing-tool", "Move"), 
                         101: pgettext("drawing-tool", "Resize"), 
-                        102: pgettext("drawing-tool", "Mirror") };
+                        102: pgettext("drawing-tool", "Mirror"),
+                        103: pgettext("drawing-tool", "Delete") };
         return this._Tool;
     }
 };

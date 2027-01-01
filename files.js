@@ -51,7 +51,7 @@ class Icons {
             OPEN: 'document-open', SAVE: 'document-save',
             FONT_FAMILY: 'font-x-generic', FONT_STYLE: 'format-text-italic', FONT_WEIGHT: 'format-text-bold',
             LEFT_ALIGNED: 'format-justify-left', CENTERED: 'format-justify-center', RIGHT_ALIGNED: 'format-justify-right',
-            TOOL_IMAGE: 'insert-image', TOOL_TEXT: 'insert-text',
+            TOOL_DELETE: 'edit-delete', TOOL_IMAGE: 'insert-image', TOOL_TEXT: 'insert-text',
         };
         ICON_NAMES.forEach(name => {
             Object.defineProperty(this, name.toUpperCase().replace(/-/gi, '_'), {
