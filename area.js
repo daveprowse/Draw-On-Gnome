@@ -69,7 +69,7 @@ const { Shape, StaticColor, TextAlignment, Transformation } = Elements;
 const { DisplayStrings } = Menu;
 
 const FontGenericFamilies = ['Sans-Serif', 'Serif', 'Monospace', 'Cursive', 'Fantasy'];
-const Manipulation = { MOVE: 100, RESIZE: 101, MIRROR: 102 };
+const Manipulation = { MOVE: 100, RESIZE: 101, MIRROR: 102, DELETE: 103 };
 export const Tool = {
     getNameOf: function (value) {
         return Object.keys(this).find(key => this[key] == value);
@@ -189,6 +189,17 @@ export const DrawingArea = GObject.registerClass({
         this.elements = [];
         
         this.undoneElements = [];
+
+        // keep track of elements that were deleted via delete tool
+        // to be able to write them back via undo.
+        // store {element, its index, elements size when this occured}
+        this.deletions = [];
+        // keep track of elements that were drawn by applying undo to a
+        // deletion, so redo can erase them again
+        // note that any new action clears this list, so an old deletion
+        // can't be redone
+        this.undoneDeletions = [];
+
         this.currentElement = null;
         this.currentTool = Shape.NONE;
         if (toolConf["toolPalette"][0] != "") {
@@ -776,11 +787,13 @@ export const DrawingArea = GObject.registerClass({
                 this.stopLaserPointer();
             }
             
-            if (this.hasManipulationTool) {
-                if (this.grabbedElement)
-                    this._startTransforming(x, y, controlPressed, shiftPressed);
-            } else {
+            if (!this.hasManipulationTool)
                 this._startDrawing(x, y, shiftPressed, this._getEventDevice(event));
+            else if (this.grabbedElement) {
+                if (this.currentTool == Manipulation.DELETE)
+                    this._deleteGrabbedElement();
+                else
+                    this._startTransforming(x, y, controlPressed, shiftPressed);
             }
             return Clutter.EVENT_STOP;
             // End Laser Button Press Handling Code
@@ -947,6 +960,19 @@ export const DrawingArea = GObject.registerClass({
         }
     }
 
+    _deleteGrabbedElement() {
+        let index = this.elements.indexOf(this.grabbedElement);
+        if (index == -1)
+            return;
+
+        this.elements.splice(index, 1);
+        this.deletions.push({ element: this.grabbedElement, index, count: this.elements.length });
+        this.undoneDeletions = [];
+        this.grabbedElement = null;
+        this.updatePointerCursor();
+        this._redisplay();
+    }
+
     _startTransforming(stageX, stageY, controlPressed, duplicate) {
         let [success, startX, startY] = this._transformStagePoint(stageX, stageY);
 
@@ -964,6 +990,7 @@ export const DrawingArea = GObject.registerClass({
         }
 
         this.grabPoint = null;
+        this.undoneDeletions = [];
 
         this.buttonReleasedHandler = this.connect('button-release-event', (actor, event) => {
             this._stopTransforming();
@@ -1071,6 +1098,8 @@ export const DrawingArea = GObject.registerClass({
             }
             return; // Don't create a drawing element
         }
+
+        this.undoneDeletions = [];
 
         // Start Highlighter section
         // Handle highlighter tool - creates semi-transparent yellow filled rectangles
@@ -1479,12 +1508,15 @@ export const DrawingArea = GObject.registerClass({
         this.deleteLastElement();
         this.elements = [];
         this.undoneElements = [];
+        this.deletions = [];
+        this.undoneDeletions = [];
         this._redisplay();
     }
 
     deleteLastElement() {
         this._stopAll();
         this.elements.pop();
+        this.undoneDeletions = [];
 
         if (this.elements.length)
             this.elements[this.elements.length - 1].resetUndoneTransformations();
@@ -1493,6 +1525,14 @@ export const DrawingArea = GObject.registerClass({
     }
 
     undo() {
+        let deletion = this.deletions[this.deletions.length - 1];
+        if (deletion && this.elements.length <= deletion.count) {
+            this.elements.splice(deletion.index, 0, deletion.element);
+            this.undoneDeletions.push(this.deletions.pop());
+            this._redisplay();
+            return;
+        }
+
         if (!this.elements.length)
             return;
 
@@ -1507,6 +1547,14 @@ export const DrawingArea = GObject.registerClass({
     }
 
     redo() {
+        let deletion = this.undoneDeletions[this.undoneDeletions.length - 1];
+        if (deletion && this.elements.length == deletion.count + 1 && !this.elements[this.elements.length - 1].canUndo) {
+            this.elements = this.elements.filter(element => element != deletion.element);
+            this.deletions.push(this.undoneDeletions.pop());
+            this._redisplay();
+            return;
+        }
+
         let success = false;
 
         if (this.elements.length)
@@ -1521,6 +1569,7 @@ export const DrawingArea = GObject.registerClass({
     smoothLastElement() {
         if (this.elements.length > 0 && this.elements[this.elements.length - 1].shape == Shape.NONE) {
             this.elements[this.elements.length - 1].smoothAll();
+            this.undoneDeletions = [];
             this._redisplay();
         }
     }
@@ -2296,6 +2345,8 @@ export const DrawingArea = GObject.registerClass({
         this._stopAll();
 
         this.elements = [];
+        this.deletions = [];
+        this.undoneDeletions = [];
         this.currentElement = null;
 
         if (!json.contents)

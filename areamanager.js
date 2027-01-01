@@ -222,7 +222,8 @@ export class AreaManager {
             'select-polyline-shape': () => this.activeArea.selectTool(Area.Tool.POLYLINE),
             'select-move-tool': () => this.activeArea.selectTool(Area.Tool.MOVE),
             'select-resize-tool': () => this.activeArea.selectTool(Area.Tool.RESIZE),
-            'select-mirror-tool': () => this.activeArea.selectTool(Area.Tool.MIRROR)
+            'select-mirror-tool': () => this.activeArea.selectTool(Area.Tool.MIRROR),
+            'select-delete-tool': () => this.activeArea.selectTool(Area.Tool.DELETE)
         };
         
         // available when writing

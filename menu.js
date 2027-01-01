@@ -137,7 +137,8 @@ export const DisplayStrings = {
                         10: pgettext("drawing-tool", "Highlighter"),
                         100: pgettext("drawing-tool", "Move"), 
                         101: pgettext("drawing-tool", "Resize"), 
-                        102: pgettext("drawing-tool", "Mirror") };
+                        102: pgettext("drawing-tool", "Mirror"),
+                        103: pgettext("drawing-tool", "Delete") };
         return this._Tool;
     }
 };
@@ -351,8 +352,8 @@ export const DrawingMenu = GObject.registerClass({
     }
     
     _updateActionSensitivity() {
-        this.undoButton.child.reactive = this.area.elements.length > 0;
-        this.redoButton.child.reactive = this.area.undoneElements.length > 0 || (this.area.elements.length && this.area.elements[this.area.elements.length - 1].canUndo);
+        this.undoButton.child.reactive = this.area.elements.length > 0 || this.area.deletions.length > 0;
+        this.redoButton.child.reactive = this.area.undoneElements.length > 0 || this.area.undoneDeletions.length > 0 || (this.area.elements.length && this.area.elements[this.area.elements.length - 1].canUndo);
         this.eraseButton.child.reactive = this.area.elements.length > 0;
         this.smoothButton.child.reactive = this.area.elements.length > 0 && this.area.elements[this.area.elements.length - 1].shape == this.DrawingTool.NONE;
         this.saveButton.child.reactive = this.area.elements.length > 0;
